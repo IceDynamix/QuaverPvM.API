@@ -80,14 +80,18 @@ export default class Server {
                         if (existing && !existing.banned) return done(null, existing);
 
                         const quaverData = await QuaverApi.getFullUser(userId);
-                        const rating = Ranking.qrToGlicko((quaverData.keys4.stats.overall_performance_rating * 0.9) / 20);
+                        if (!quaverData || !quaverData.stats_keys4) {
+                            return done(new Error(`Could not load Quaver stats for user ${userId}`));
+                        }
+
+                        const rating = Ranking.qrToGlicko((quaverData.stats_keys4.overall_performance_rating * 0.9) / 20);
 
                         const newUser = await prisma.user.create({
                             data: {
                                 userId,
-                                username: quaverData.info.username,
+                                username: quaverData.username,
                                 rating: rating,
-                                avatarUrl: quaverData.info.avatar_url,
+                                avatarUrl: quaverData.avatar_url ?? "",
                             },
                         });
 
@@ -146,7 +150,7 @@ export default class Server {
             res.redirect(config.clientBaseUrl);
         });
 
-        app.get("/auth/quaver", passport.authenticate("oauth2"), (req, res) => {});
+        app.get("/auth/quaver", passport.authenticate("oauth2"), (req, res) => { });
         app.get("/auth/quaver/callback", passport.authenticate("oauth2"), (req, res) => {
             res.redirect(config.clientBaseUrl);
         });

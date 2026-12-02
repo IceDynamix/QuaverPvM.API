@@ -17,11 +17,16 @@ export default class Requester {
                     headers,
                     timeout,
                 });
+
+                if (response.status != 200) {
+                    return null;
+                }
+
                 return response.data;
             } catch (err) {
                 if (attempts < Requester.maxAttempts) continue;
                 console.error("Error during request", err);
-                return err;
+                return null;
             }
         }
     }
@@ -41,7 +46,7 @@ export default class Requester {
             } catch (err) {
                 if (attempts < Requester.maxAttempts) continue;
                 console.error("Error during request", err);
-                return err;
+                return null;
             }
         }
     }

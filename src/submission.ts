@@ -4,8 +4,47 @@ import prisma from "./config/prisma";
 import Matching from "./matching";
 import QuaverApi from "./quaver/quaverApi";
 import Ranking from "./ranking";
+import ModIdentifiers from "./quaver/ModIdentifiers";
+import ModHelper from "./quaver/ModHelper";
 
-const whitelistedMods = ["Mirror", "None", "NSV"];
+const whitelistedMods = [
+    ModIdentifiers.None,
+    ModIdentifiers.NoSliderVelocity,
+    ModIdentifiers.Speed05X,
+    ModIdentifiers.Speed06X,
+    ModIdentifiers.Speed07X,
+    ModIdentifiers.Speed08X,
+    ModIdentifiers.Speed09X,
+    ModIdentifiers.Speed11X,
+    ModIdentifiers.Speed12X,
+    ModIdentifiers.Speed13X,
+    ModIdentifiers.Speed14X,
+    ModIdentifiers.Speed15X,
+    ModIdentifiers.Speed16X,
+    ModIdentifiers.Speed17X,
+    ModIdentifiers.Speed18X,
+    ModIdentifiers.Speed19X,
+    ModIdentifiers.Speed20X,
+    ModIdentifiers.Speed055X,
+    ModIdentifiers.Speed065X,
+    ModIdentifiers.Speed075X,
+    ModIdentifiers.Speed085X,
+    ModIdentifiers.Speed095X,
+    ModIdentifiers.Mirror,
+    ModIdentifiers.Speed105X,
+    ModIdentifiers.Speed115X,
+    ModIdentifiers.Speed125X,
+    ModIdentifiers.Speed135X,
+    ModIdentifiers.Speed145X,
+    ModIdentifiers.Speed155X,
+    ModIdentifiers.Speed165X,
+    ModIdentifiers.Speed175X,
+    ModIdentifiers.Speed185X,
+    ModIdentifiers.Speed195X,
+    ModIdentifiers.NoMiss,
+    ModIdentifiers.NoMines,
+];
+
 const validGrades = ["S", "SS", "X"];
 
 type SubmissionResponse = { success: Boolean; message: string };
@@ -45,7 +84,7 @@ export default class Submission {
     }
 
     public static validateRecentUserScores(match: Match, scores: any[]): SubmissionResponse {
-        scores = scores.filter((score: any) => new Date(score.time) > match.createdAt);
+        scores = scores.filter((score: any) => new Date(score.timestamp) > match.createdAt);
         if (scores.length === 0)
             return {
                 success: false,
@@ -80,19 +119,29 @@ export default class Submission {
     }
 
     public static scoreIsValid(score: any, mapRate: number): boolean {
-        for (const mod of score.mods_string.split(", ")) {
-            let playedRate = 1;
-            let rateModMatch = mod.match(/(\d\.\d+)x/);
-            if (rateModMatch && rateModMatch.length == 2) {
-                playedRate = parseFloat(rateModMatch[1]);
-            }
+        const modifiers = Number(score.modifiers ?? 0);
 
-            // Played rate was too low
-            if (rateModMatch && playedRate < mapRate) return false;
+        // Played rate was too low
+        if (ModHelper.GetRateFromMods(modifiers) < mapRate) return false;
 
-            // Included invalid mod
-            if (!rateModMatch && !whitelistedMods.includes(mod)) return false;
+        let activatedMods = 0;
+
+        for (const value of Object.values(ModIdentifiers)) {
+            if (typeof value !== "number" || value === ModIdentifiers.None)
+                continue;
+
+            const mod = value as ModIdentifiers;
+
+            if (!ModHelper.HasMod(modifiers, mod))
+                continue;
+
+            if (!whitelistedMods.includes(mod))
+                return false;
+
+            activatedMods += mod;
         }
-        return true;
+
+        // Reject bits not present in ModIdentifiers (future or unknown mods)
+        return activatedMods === modifiers;
     }
 }
