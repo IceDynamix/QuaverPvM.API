@@ -41,7 +41,8 @@ export default class MatchController {
         try {
             match = await Matching.matchmaker(req.user!);
         } catch (error) {
-            return res.json({ error, message: error.message });
+            const message = error instanceof Error ? error.message : String(error);
+            return res.json({ error, message });
         }
 
         const map = await prisma.map.findUnique({

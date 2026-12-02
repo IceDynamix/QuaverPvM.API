@@ -145,9 +145,11 @@ export default class Server {
         app.get("/match/ongoing", Server.requireLogin, MatchController.ongoingGET);
         app.post("/match/submit", Server.requireLogin, MatchController.submitPOST);
 
-        app.get("/logout", (req: Request, res: Response) => {
-            req.logout();
-            res.redirect(config.clientBaseUrl);
+        app.get("/logout", (req: Request, res: Response, next: Function) => {
+            req.logout((err) => {
+                if (err) return next(err);
+                res.redirect(config.clientBaseUrl);
+            });
         });
 
         app.get("/auth/quaver", passport.authenticate("oauth2"), (req, res) => { });
