@@ -1,0 +1,42 @@
+# Local dev infrastructure for QuaverPvM.
+#   docker compose up -d --wait
+#
+# The root password must match the one in DATABASE_URL. Set MYSQL_ROOT_PASSWORD
+# in .env (docker compose reads it automatically) or accept the default below.
+services:
+    mysql:
+        image: mysql:8.0
+        container_name: quaverpvm-mysql
+        restart: unless-stopped
+        environment:
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-quaverpvm}
+            MYSQL_DATABASE: quaverpvm
+        command: --default-authentication-plugin=mysql_native_password
+        ports:
+            - "3306:3306"
+        volumes:
+            - mysql-data:/var/lib/mysql
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-quaverpvm}"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+            start_period: 30s
+
+    redis:
+        image: redis:7-alpine
+        container_name: quaverpvm-redis
+        restart: unless-stopped
+        ports:
+            - "6379:6379"
+        volumes:
+            - redis-data:/data
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 3s
+            retries: 20
+
+volumes:
+    mysql-data:
+    redis-data:

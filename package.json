@@ -18,11 +18,13 @@
     "sqlite": "^4.0.23",
     "sqlite3": "^5.0.2",
     "ts-jest": "^27.1.5",
-    "ts-node": "10.1.0",
+    "ts-node": "^10.9.2",
     "typescript": "^4.9.5"
   },
   "scripts": {
     "dev": "ts-node server.ts",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
     "genmaps": "ts-node ./prisma/createMapDataset.ts",
     "seed": "ts-node ./prisma/seed.ts",
     "build": "tsc -p .",
